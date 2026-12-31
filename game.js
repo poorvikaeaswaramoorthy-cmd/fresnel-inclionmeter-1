@@ -17,7 +17,16 @@ const game = {
   pointerActive: false,
   lastFrameTime: 0,
   started: false,
-  level: "Beginner"
+  level: "Beginner",
+  player: {
+    x: 135,
+    y: 365,
+    width: 22,
+    height: 42,
+    speed: 180,
+    facing: 1,
+    moving: false
+  }
 };
 
 const levelRanges = {
@@ -25,6 +34,8 @@ const levelRanges = {
   Explorer: 30,
   Expert: 15
 };
+
+const movementKeys = new Set();
 
 function setAngle(angle) {
   const range = levelRanges[game.level];
@@ -278,8 +289,85 @@ function drawSceneDetails() {
   context.stroke();
 }
 
+function drawPlayer() {
+  const player = game.player;
+  const legSwing = player.moving ? Math.sin(performance.now() * 0.012) * 4 : 0;
+
+  context.save();
+  context.translate(player.x, player.y);
+  context.scale(player.facing, 1);
+
+  context.fillStyle = "rgba(3, 10, 20, 0.32)";
+  context.beginPath();
+  context.ellipse(0, 3, 16, 5, 0, 0, Math.PI * 2);
+  context.fill();
+
+  context.strokeStyle = "#26394b";
+  context.lineWidth = 5;
+  context.lineCap = "round";
+  context.beginPath();
+  context.moveTo(-6, -10);
+  context.lineTo(-7 + legSwing, 0);
+  context.moveTo(6, -10);
+  context.lineTo(7 - legSwing, 0);
+  context.stroke();
+
+  context.fillStyle = "#ffd166";
+  context.beginPath();
+  context.roundRect(-11, -31, 22, 23, 6);
+  context.fill();
+
+  context.fillStyle = "#d68b53";
+  context.beginPath();
+  context.arc(0, -36, 8, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = "#26394b";
+  context.beginPath();
+  context.arc(-3, -38, 1.5, 0, Math.PI * 2);
+  context.arc(3, -38, 1.5, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = "#42d3ff";
+  context.fillRect(-9, -29, 18, 4);
+  context.restore();
+}
+
+function updatePlayer(deltaTime) {
+  if (!game.started) {
+    game.player.moving = false;
+    return;
+  }
+
+  let horizontal = 0;
+  let vertical = 0;
+  if (movementKeys.has("ArrowLeft") || movementKeys.has("KeyA")) horizontal -= 1;
+  if (movementKeys.has("ArrowRight") || movementKeys.has("KeyD")) horizontal += 1;
+  if (movementKeys.has("ArrowUp") || movementKeys.has("KeyW")) vertical -= 1;
+  if (movementKeys.has("ArrowDown") || movementKeys.has("KeyS")) vertical += 1;
+
+  if (horizontal !== 0 && vertical !== 0) {
+    const diagonalScale = Math.SQRT1_2;
+    horizontal *= diagonalScale;
+    vertical *= diagonalScale;
+  }
+
+  const player = game.player;
+  player.x += horizontal * player.speed * deltaTime;
+  player.y += vertical * player.speed * deltaTime;
+  player.x = Math.max(player.width / 2, Math.min(canvas.width - player.width / 2, player.x));
+  player.y = Math.max(270, Math.min(canvas.height - player.height / 2 - 8, player.y));
+  player.moving = horizontal !== 0 || vertical !== 0;
+  if (horizontal !== 0) player.facing = horizontal > 0 ? 1 : -1;
+}
+
 function draw(timestamp) {
+  const deltaTime = game.lastFrameTime
+    ? Math.min((timestamp - game.lastFrameTime) / 1000, 0.05)
+    : 0;
+
   context.clearRect(0, 0, canvas.width, canvas.height);
+  updatePlayer(deltaTime);
   drawSky();
   drawSea();
   drawRockPlatform();
@@ -287,6 +375,7 @@ function draw(timestamp) {
   drawPlatformLabel();
   drawInstrument();
   drawSceneDetails();
+  drawPlayer();
   game.lastFrameTime = timestamp;
   window.requestAnimationFrame(draw);
 }
@@ -316,13 +405,19 @@ canvas.setAttribute("tabindex", "0");
 canvas.addEventListener("keydown", (event) => {
   if (!game.started) return;
 
-  if (event.key === "ArrowLeft") {
+  const movementKeyCodes = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "KeyA", "KeyD", "KeyW", "KeyS"];
+  if (movementKeyCodes.includes(event.code)) {
     event.preventDefault();
-    setAngle(game.angle - 2);
-  } else if (event.key === "ArrowRight") {
-    event.preventDefault();
-    setAngle(game.angle + 2);
+    movementKeys.add(event.code);
   }
+});
+
+canvas.addEventListener("keyup", (event) => {
+  movementKeys.delete(event.code);
+});
+
+window.addEventListener("blur", () => {
+  movementKeys.clear();
 });
 
 function showMainMenu() {
@@ -333,6 +428,10 @@ function showMainMenu() {
   levelModal.hidden = true;
   exitModal.hidden = true;
   game.pointerActive = false;
+  movementKeys.clear();
+  game.player.x = 135;
+  game.player.y = 365;
+  game.player.moving = false;
   setAngle(0);
   gameMessage.textContent = "Choose an option to begin.";
 }
@@ -344,12 +443,16 @@ function startGame() {
   levelModal.hidden = true;
   exitModal.hidden = true;
   gameInstructions.hidden = false;
+  game.player.x = 135;
+  game.player.y = 365;
+  game.player.moving = false;
   setAngle(0);
   canvas.focus();
 }
 
 function restartGame() {
   game.pointerActive = false;
+  movementKeys.clear();
   startGame();
   gameMessage.textContent = "Game restarted. Move the pointer to begin.";
 }
