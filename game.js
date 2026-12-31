@@ -5,15 +5,30 @@ const context = canvas.getContext("2d");
 const angleReadout = document.getElementById("angleReadout");
 const gameMessage = document.getElementById("gameMessage");
 const resetButton = document.getElementById("resetButton");
+const mainMenu = document.getElementById("mainMenu");
+const instructionsModal = document.getElementById("instructionsModal");
+const levelModal = document.getElementById("levelModal");
+const exitModal = document.getElementById("exitModal");
+const gameInstructions = document.getElementById("gameInstructions");
+const selectedLevelText = document.getElementById("selectedLevel");
 
 const game = {
   angle: 0,
   pointerActive: false,
-  lastFrameTime: 0
+  lastFrameTime: 0,
+  started: false,
+  level: "Beginner"
+};
+
+const levelRanges = {
+  Beginner: 45,
+  Explorer: 30,
+  Expert: 15
 };
 
 function setAngle(angle) {
-  game.angle = Math.max(-45, Math.min(45, angle));
+  const range = levelRanges[game.level];
+  game.angle = Math.max(-range, Math.min(range, angle));
   angleReadout.textContent = `Angle: ${game.angle.toFixed(1)}°`;
   gameMessage.textContent = game.pointerActive
     ? "Observe the Fresnel rings as the angle changes."
@@ -277,6 +292,8 @@ function draw(timestamp) {
 }
 
 function updateAngleFromPointer(event) {
+  if (!game.started) return;
+
   const bounds = canvas.getBoundingClientRect();
   const normalizedX = (event.clientX - bounds.left) / bounds.width;
   setAngle((normalizedX - 0.5) * 90);
@@ -297,6 +314,8 @@ resetButton.addEventListener("click", () => {
 
 canvas.setAttribute("tabindex", "0");
 canvas.addEventListener("keydown", (event) => {
+  if (!game.started) return;
+
   if (event.key === "ArrowLeft") {
     event.preventDefault();
     setAngle(game.angle - 2);
@@ -304,6 +323,74 @@ canvas.addEventListener("keydown", (event) => {
     event.preventDefault();
     setAngle(game.angle + 2);
   }
+});
+
+function showMainMenu() {
+  game.started = false;
+  mainMenu.hidden = false;
+  gameInstructions.hidden = true;
+  instructionsModal.hidden = true;
+  levelModal.hidden = true;
+  exitModal.hidden = true;
+  game.pointerActive = false;
+  setAngle(0);
+  gameMessage.textContent = "Choose an option to begin.";
+}
+
+function startGame() {
+  game.started = true;
+  mainMenu.hidden = true;
+  instructionsModal.hidden = true;
+  levelModal.hidden = true;
+  exitModal.hidden = true;
+  gameInstructions.hidden = false;
+  setAngle(0);
+  canvas.focus();
+}
+
+function restartGame() {
+  game.pointerActive = false;
+  startGame();
+  gameMessage.textContent = "Game restarted. Move the pointer to begin.";
+}
+
+function exitGame() {
+  game.started = false;
+  game.pointerActive = false;
+  mainMenu.hidden = true;
+  exitModal.hidden = false;
+  gameInstructions.hidden = true;
+  gameMessage.textContent = "Session ended.";
+}
+
+document.getElementById("startButton").addEventListener("click", startGame);
+document.getElementById("instructionsButton").addEventListener("click", () => {
+  instructionsModal.hidden = false;
+});
+document.getElementById("closeInstructionsButton").addEventListener("click", () => {
+  instructionsModal.hidden = true;
+});
+document.getElementById("levelButton").addEventListener("click", () => {
+  levelModal.hidden = false;
+});
+document.getElementById("closeLevelButton").addEventListener("click", () => {
+  levelModal.hidden = true;
+});
+document.getElementById("exitButton").addEventListener("click", exitGame);
+document.getElementById("restartButton").addEventListener("click", restartGame);
+document.getElementById("restartFromGameButton").addEventListener("click", restartGame);
+document.getElementById("exitFromGameButton").addEventListener("click", exitGame);
+document.getElementById("returnMenuButton").addEventListener("click", showMainMenu);
+
+document.querySelectorAll("[data-level]").forEach((button) => {
+  button.addEventListener("click", () => {
+    game.level = button.dataset.level;
+    selectedLevelText.textContent = `Selected level: ${game.level}`;
+    document.querySelectorAll("[data-level]").forEach((option) => {
+      option.classList.toggle("active", option === button);
+    });
+    levelModal.hidden = true;
+  });
 });
 
 setAngle(0);

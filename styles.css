@@ -51,11 +51,119 @@ body {
 }
 
 .game-panel {
+  position: relative;
   overflow: hidden;
   border: 1px solid #294866;
   border-radius: 1rem;
   background: var(--panel);
   box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 35%);
+}
+
+.menu-overlay {
+  position: absolute;
+  inset: 0 0 62px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background: rgb(4 13 27 / 72%);
+  backdrop-filter: blur(5px);
+}
+
+.menu-overlay[hidden] {
+  display: none;
+}
+
+.menu-card {
+  width: min(520px, 100%);
+  padding: clamp(1.5rem, 5vw, 2.75rem);
+  border: 1px solid rgba(66, 211, 255, 0.45);
+  border-radius: 1.25rem;
+  background: linear-gradient(145deg, rgba(16, 30, 51, 0.96), rgba(7, 17, 31, 0.96));
+  box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 45%);
+  text-align: center;
+}
+
+.menu-card h2 {
+  margin: 0.25rem 0 0.5rem;
+  font-size: clamp(2rem, 6vw, 3.25rem);
+}
+
+.menu-description,
+.menu-card ol,
+.selected-level {
+  color: var(--muted);
+}
+
+.menu-actions {
+  display: grid;
+  gap: 0.7rem;
+  margin-top: 1.5rem;
+}
+
+.menu-actions button,
+.level-options button,
+.compact-card > button {
+  width: 100%;
+  margin: 0;
+  padding: 0.78rem 1rem;
+  border: 1px solid #294866;
+  border-radius: 0.75rem;
+  background: #152940;
+  color: var(--text);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.menu-actions .primary-button,
+.compact-card > .primary-button {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #04121d;
+}
+
+.selected-level {
+  margin: 1.25rem 0 0;
+  font-size: 0.88rem;
+}
+
+.compact-card {
+  max-width: 560px;
+}
+
+.compact-card ol {
+  padding-left: 1.25rem;
+  text-align: left;
+  line-height: 1.6;
+}
+
+.level-options {
+  display: grid;
+  gap: 0.65rem;
+  margin: 1.25rem 0;
+}
+
+.level-options button {
+  text-align: left;
+}
+
+.level-options button span {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.level-options button.active {
+  border-color: var(--accent-warm);
+  background: #24415a;
+}
+
+.modal-overlay {
+  z-index: 3;
+  background: rgb(4 13 27 / 86%);
 }
 
 canvas {
@@ -82,7 +190,7 @@ canvas {
 
 .instructions {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 1fr repeat(3, auto);
   gap: 0.25rem 1.5rem;
   align-items: center;
   margin-top: 1.25rem;
@@ -103,8 +211,6 @@ canvas {
 }
 
 button {
-  grid-column: 2;
-  grid-row: 1 / 3;
   padding: 0.7rem 1rem;
   border: 0;
   border-radius: 999px;
@@ -113,6 +219,26 @@ button {
   font: inherit;
   font-weight: 800;
   cursor: pointer;
+}
+
+.instructions button {
+  grid-row: 1 / 3;
+}
+
+.instructions button:nth-of-type(1) {
+  grid-column: 2;
+}
+
+.instructions button:nth-of-type(2) {
+  grid-column: 3;
+}
+
+.instructions button:nth-of-type(3) {
+  grid-column: 4;
+}
+
+.instructions[hidden] {
+  display: none;
 }
 
 button:hover {
@@ -135,9 +261,13 @@ canvas:focus-visible {
     flex-direction: column;
   }
 
-  button {
+  .instructions button {
     grid-column: 1;
     grid-row: auto;
     margin-top: 0.75rem;
+  }
+
+  .menu-overlay {
+    inset: 0 0 72px;
   }
 }
