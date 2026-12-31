@@ -36,6 +36,20 @@ const levelRanges = {
 };
 
 const movementKeys = new Set();
+const platforms = [
+  { x: 42, y: 350, width: 220, height: 190, type: "rock" },
+  { x: 235, y: 420, width: 165, height: 28, type: "ledge" },
+  { x: 350, y: 350, width: 155, height: 24, type: "ledge" },
+  { x: 455, y: 282, width: 150, height: 24, type: "ledge" },
+  { x: 575, y: 218, width: 135, height: 24, type: "ledge" },
+  { x: 690, y: 158, width: 190, height: 24, type: "ledge" }
+];
+
+const staticObstacles = [
+  { x: 280, y: 420, width: 48, height: 34, label: "Crate" },
+  { x: 455, y: 316, width: 42, height: 34, label: "Rock" },
+  { x: 735, y: 250, width: 36, height: 34, label: "Beacon box" }
+];
 
 function setAngle(angle) {
   const range = levelRanges[game.level];
@@ -122,6 +136,52 @@ function drawRockPlatform() {
   context.beginPath();
   context.ellipse(135, 372, 90, 12, -0.02, 0, Math.PI * 2);
   context.fill();
+}
+
+function drawPlatformEnvironment() {
+  platforms.slice(1).forEach((platform, index) => {
+    context.fillStyle = "#3b5060";
+    context.beginPath();
+    context.roundRect(platform.x, platform.y, platform.width, platform.height, 8);
+    context.fill();
+
+    context.fillStyle = "#92a393";
+    context.beginPath();
+    context.roundRect(platform.x + 5, platform.y - 5, platform.width - 10, 10, 5);
+    context.fill();
+
+    context.fillStyle = "rgba(238, 246, 255, 0.45)";
+    context.font = "700 11px system-ui";
+    context.fillText(`SWITCHBACK ${index + 1}`, platform.x + 12, platform.y + 19);
+  });
+
+  context.strokeStyle = "rgba(255, 209, 102, 0.5)";
+  context.lineWidth = 3;
+  context.setLineDash([8, 7]);
+  context.beginPath();
+  context.moveTo(290, 440);
+  context.lineTo(425, 360);
+  context.lineTo(505, 294);
+  context.lineTo(610, 230);
+  context.lineTo(735, 170);
+  context.stroke();
+  context.setLineDash([]);
+
+  staticObstacles.forEach((obstacle) => {
+    context.fillStyle = "#26394b";
+    context.beginPath();
+    context.roundRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height, 5);
+    context.fill();
+    context.strokeStyle = "#ffd166";
+    context.lineWidth = 2;
+    context.stroke();
+
+    context.fillStyle = "#ffd166";
+    context.font = "700 10px system-ui";
+    context.textAlign = "center";
+    context.fillText(obstacle.label, obstacle.x + obstacle.width / 2, obstacle.y - 8);
+  });
+  context.textAlign = "left";
 }
 
 function drawLighthouse() {
@@ -353,10 +413,24 @@ function updatePlayer(deltaTime) {
   }
 
   const player = game.player;
-  player.x += horizontal * player.speed * deltaTime;
-  player.y += vertical * player.speed * deltaTime;
-  player.x = Math.max(player.width / 2, Math.min(canvas.width - player.width / 2, player.x));
-  player.y = Math.max(270, Math.min(canvas.height - player.height / 2 - 8, player.y));
+  const moveX = horizontal * player.speed * deltaTime;
+  const moveY = vertical * player.speed * deltaTime;
+  const nextX = Math.max(player.width / 2, Math.min(canvas.width - player.width / 2, player.x + moveX));
+  const nextY = Math.max(270, Math.min(canvas.height - player.height / 2 - 8, player.y + moveY));
+
+  const collidesWithObstacle = (x, y) => staticObstacles.some((obstacle) => {
+    const left = x - player.width / 2;
+    const right = x + player.width / 2;
+    const top = y - player.height;
+    const bottom = y + 3;
+    return right > obstacle.x &&
+      left < obstacle.x + obstacle.width &&
+      bottom > obstacle.y &&
+      top < obstacle.y + obstacle.height;
+  });
+
+  if (!collidesWithObstacle(nextX, player.y)) player.x = nextX;
+  if (!collidesWithObstacle(player.x, nextY)) player.y = nextY;
   player.moving = horizontal !== 0 || vertical !== 0;
   if (horizontal !== 0) player.facing = horizontal > 0 ? 1 : -1;
 }
@@ -371,6 +445,7 @@ function draw(timestamp) {
   drawSky();
   drawSea();
   drawRockPlatform();
+  drawPlatformEnvironment();
   drawLighthouse();
   drawPlatformLabel();
   drawInstrument();
