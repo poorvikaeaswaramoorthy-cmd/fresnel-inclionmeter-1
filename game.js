@@ -18,6 +18,9 @@ const game = {
   lastFrameTime: 0,
   started: false,
   level: "Beginner",
+  prismBalance: 0,
+  assemblyOffset: 0,
+  assemblyGrabbed: false,
   player: {
     x: 135,
     y: 365,
@@ -280,7 +283,80 @@ function drawInstrument() {
   context.fillText("Fresnel inclinometer", 535, 166);
   context.fillStyle = "#9fb5cc";
   context.font = "14px system-ui";
-  context.fillText("Tilt the platform by moving across the scene", 535, 190);
+  context.fillText("Drag the prism carriage to balance the beacon", 535, 190);
+
+  const assemblyX = centerX;
+  const assemblyY = 250;
+  const assemblyTilt = game.angle * Math.PI / 180;
+
+  context.save();
+  context.translate(assemblyX, assemblyY);
+  context.rotate(assemblyTilt);
+
+  context.fillStyle = "#26394b";
+  context.beginPath();
+  context.roundRect(-148, 12, 296, 18, 9);
+  context.fill();
+
+  context.fillStyle = "#60717c";
+  context.beginPath();
+  context.roundRect(-70, 30, 140, 12, 6);
+  context.fill();
+
+  context.fillStyle = "#42d3ff";
+  context.beginPath();
+  context.moveTo(-46, -58);
+  context.lineTo(-10, 2);
+  context.lineTo(-46, 2);
+  context.closePath();
+  context.fill();
+  context.strokeStyle = "#eef6ff";
+  context.lineWidth = 2;
+  context.stroke();
+
+  context.fillStyle = "rgba(255, 209, 102, 0.78)";
+  context.beginPath();
+  context.moveTo(12, -58);
+  context.lineTo(48, 2);
+  context.lineTo(12, 2);
+  context.closePath();
+  context.fill();
+  context.strokeStyle = "#eef6ff";
+  context.stroke();
+
+  context.fillStyle = "#ffd166";
+  context.beginPath();
+  context.arc(0, -18 + game.prismBalance, 13, 0, Math.PI * 2);
+  context.fill();
+  context.strokeStyle = "#26394b";
+  context.lineWidth = 3;
+  context.stroke();
+
+  context.restore();
+
+  context.fillStyle = "#26394b";
+  context.beginPath();
+  context.moveTo(centerX - 18, 286);
+  context.lineTo(centerX + 18, 286);
+  context.lineTo(centerX + 28, 315);
+  context.lineTo(centerX - 28, 315);
+  context.closePath();
+  context.fill();
+
+  context.fillStyle = "#ffd166";
+  context.beginPath();
+  context.arc(centerX + game.assemblyOffset, 278, 7, 0, Math.PI * 2);
+  context.fill();
+  context.strokeStyle = "#26394b";
+  context.lineWidth = 2;
+  context.stroke();
+
+  context.fillStyle = "#9fb5cc";
+  context.font = "12px system-ui";
+  context.textAlign = "center";
+  context.fillText("Adjustable prism carriage", centerX, 335);
+  context.fillText(`Balance: ${Math.abs(game.prismBalance) < 3 ? "LEVEL" : game.prismBalance < 0 ? "LEFT" : "RIGHT"}`, centerX, 355);
+  context.textAlign = "left";
 
   context.save();
   context.translate(centerX, centerY);
@@ -433,6 +509,8 @@ function updatePlayer(deltaTime) {
   if (!collidesWithObstacle(player.x, nextY)) player.y = nextY;
   player.moving = horizontal !== 0 || vertical !== 0;
   if (horizontal !== 0) player.facing = horizontal > 0 ? 1 : -1;
+
+  if (game.started) updateAssemblyFromKeyboard();
 }
 
 function draw(timestamp) {
@@ -462,6 +540,18 @@ function updateAngleFromPointer(event) {
   const normalizedX = (event.clientX - bounds.left) / bounds.width;
   setAngle((normalizedX - 0.5) * 90);
   game.pointerActive = true;
+  game.assemblyOffset = Math.max(-55, Math.min(55, (normalizedX - 0.5) * 110));
+  game.prismBalance = game.assemblyOffset * 0.22;
+}
+
+function updateAssemblyFromKeyboard() {
+  if (movementKeys.has("ArrowLeft") || movementKeys.has("KeyA")) {
+    game.assemblyOffset = Math.max(-55, game.assemblyOffset - 1.5);
+  }
+  if (movementKeys.has("ArrowRight") || movementKeys.has("KeyD")) {
+    game.assemblyOffset = Math.min(55, game.assemblyOffset + 1.5);
+  }
+  game.prismBalance = game.assemblyOffset * 0.22;
 }
 
 canvas.addEventListener("pointermove", updateAngleFromPointer);
@@ -472,6 +562,8 @@ canvas.addEventListener("pointerdown", (event) => {
 
 resetButton.addEventListener("click", () => {
   game.pointerActive = false;
+  game.assemblyOffset = 0;
+  game.prismBalance = 0;
   setAngle(0);
   canvas.focus();
 });
@@ -504,6 +596,8 @@ function showMainMenu() {
   exitModal.hidden = true;
   game.pointerActive = false;
   movementKeys.clear();
+  game.assemblyOffset = 0;
+  game.prismBalance = 0;
   game.player.x = 135;
   game.player.y = 365;
   game.player.moving = false;
@@ -521,6 +615,8 @@ function startGame() {
   game.player.x = 135;
   game.player.y = 365;
   game.player.moving = false;
+  game.assemblyOffset = 0;
+  game.prismBalance = 0;
   setAngle(0);
   canvas.focus();
 }
